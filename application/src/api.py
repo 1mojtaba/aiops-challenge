@@ -2,6 +2,7 @@ import ray
 import requests
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from ray import serve
 
@@ -15,13 +16,13 @@ from application.src.config import (
 app = FastAPI(
     title="AIOps Generation API",
     version="1.0.0",
-    description="CPU-based LLM inference using Ray Serve and vLLM"
+    description="CPU LLM inference with Ray Serve and vLLM"
 )
 
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1)
-    max_new_tokens: int = Field(default=64, ge=1, le=MAX_NEW_TOKENS)
+    max_new_tokens: int = Field(default=64, ge=1, le=64)
 
 
 class GenerateResponse(BaseModel):
@@ -41,24 +42,19 @@ class GenerationAPI:
 
     @app.post("/generate", response_model=GenerateResponse)
     def generate(self, payload: GenerateRequest):
-
         try:
             response = requests.post(
                 f"{VLLM_BASE_URL}/v1/chat/completions",
                 json={
                     "model": MODEL_NAME,
                     "messages": [
-                        {
-                            "role": "user",
-                            "content": payload.prompt
-                        }
+                        {"role": "user", "content": payload.prompt}
                     ],
                     "max_tokens": payload.max_new_tokens,
                     "temperature": 0.2
                 },
                 timeout=REQUEST_TIMEOUT
             )
-
             response.raise_for_status()
             result = response.json()
 
@@ -67,16 +63,65 @@ class GenerationAPI:
             }
 
         except requests.Timeout:
+            raise HTTPException(504, "Inference request timed out")
+        except requests.RequestException:
+            raise HTTPException(502, "Inference service unavailable")
+
+    @app.get("/v1/models")
+    def models(self):
+        try:
+            response = requests.get(
+                f"{VLLM_BASE_URL}/v1/models",
+                timeout=20
+            )
+            return JSONResponse(
+                content=response.json(),
+                status_code=response.status_code
+            )
+        except requests.RequestException:
+            raise HTTPException(502, "Model service unavailable")
+
+    @app.post("/v1/chat/completions")
+    def chat_completions(self, payload: dict):
+        messages = payload.get("messages")
+        if not isinstance(messages, list) or not messages:
+            raise HTTPException(400, "messages must be a non-empty list")
+
+        if payload.get("stream", False):
+            raise HTTPException(400, "Streaming is not supported yet")
+
+        tokens = payload.get(
+            "max_completion_tokens",
+            payload.get("max_tokens", 64)
+        )
+
+        if type(tokens) is not int or not 1 <= tokens <= MAX_NEW_TOKENS:
             raise HTTPException(
-                status_code=504,
-                detail="Inference request timed out"
+                400,
+                "max_tokens must be between 1 and 64"
             )
 
-        except requests.RequestException:
-            raise HTTPException(
-                status_code=502,
-                detail="Inference service unavailable"
+        try:
+            upstream = requests.post(
+                f"{VLLM_BASE_URL}/v1/chat/completions",
+                json={
+                    **payload,
+                    "model": MODEL_NAME,
+                    "max_tokens": tokens,
+                    "stream": False
+                },
+                timeout=REQUEST_TIMEOUT
             )
+
+            return JSONResponse(
+                content=upstream.json(),
+                status_code=upstream.status_code
+            )
+
+        except requests.Timeout:
+            raise HTTPException(504, "Inference request timed out")
+        except requests.RequestException:
+            raise HTTPException(502, "Inference service unavailable")
 
 
 def deploy():
