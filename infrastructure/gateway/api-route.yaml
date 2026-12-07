@@ -1,0 +1,17 @@
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: aiops-api
+  namespace: aiops
+spec:
+  parentRefs:
+    - name: aiops-public-gateway
+      namespace: gateway-system
+  hostnames:
+    - api.mojiweb.ir
+  rules:
+    - backendRefs:
+        - name: ray-serve-api
+          port: 8000
+
