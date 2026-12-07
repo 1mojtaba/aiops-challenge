@@ -1,0 +1,67 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: aiops-ray
+  namespace: aiops
+spec:
+  rayVersion: "2.41.0"
+
+  enableInTreeAutoscaling: false
+
+  headGroupSpec:
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+      num-cpus: "1"
+
+    template:
+      spec:
+        nodeSelector:
+          kubernetes.io/hostname: worker-1
+
+        containers:
+          - name: ray-head
+            image: rayproject/ray:2.41.0
+            imagePullPolicy: IfNotPresent
+
+            ports:
+              - name: dashboard
+                containerPort: 8265
+              - name: client
+                containerPort: 10001
+              - name: gcs
+                containerPort: 6379
+
+            resources:
+              requests:
+                cpu: "500m"
+                memory: "1Gi"
+              limits:
+                cpu: "1"
+                memory: "2Gi"
+
+  workerGroupSpecs:
+    - groupName: small-group
+      replicas: 1
+      minReplicas: 1
+      maxReplicas: 1
+
+      rayStartParams:
+        num-cpus: "2"
+
+      template:
+        spec:
+          nodeSelector:
+            kubernetes.io/hostname: worker-2
+
+          containers:
+            - name: ray-worker
+              image: rayproject/ray:2.41.0
+              imagePullPolicy: IfNotPresent
+
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: "2Gi"
+                limits:
+                  cpu: "2"
+                  memory: "3Gi"
