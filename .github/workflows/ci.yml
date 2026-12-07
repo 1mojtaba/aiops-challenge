@@ -1,0 +1,59 @@
+name: AIOps CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate AIOps Project
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Validation Dependencies
+        run: pip install pyyaml
+
+      - name: Compile Python Files
+        run: |
+          python -m compileall -q application/src
+
+      - name: Validate Kubernetes YAML
+        run: |
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+
+          files = list(Path("kubernetes").rglob("*.yaml"))
+          files += list(Path("kubernetes").rglob("*.yml"))
+
+          if not files:
+              raise SystemExit("No Kubernetes manifests found")
+
+          for path in files:
+              with path.open() as f:
+                  list(yaml.safe_load_all(f))
+              print("VALID:", path)
+
+          print(f"Validated {len(files)} Kubernetes manifests")
+          PY
+
+      - name: Verify Required Files
+        run: |
+          test -f application/src/api.py
+          test -f application/src/config.py
+          test -f application/requirements.txt
+          test -f kubernetes/ray/raycluster.yaml
+          test -f kubernetes/model/qwen-vllm-deployment.yaml
+          test -f kubernetes/model/qwen-vllm-service.yaml
+          test -f ai-usage.md
+          echo "Required project files verified"
