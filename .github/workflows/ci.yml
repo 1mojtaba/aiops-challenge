@@ -1,4 +1,5 @@
-name: AIOps CI
+
+name: AIOps CI/CD
 
 on:
   push:
@@ -6,13 +7,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     name: Validate AIOps Project
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v5
 
       - name: Setup Python
@@ -23,9 +27,8 @@ jobs:
       - name: Install Validation Dependencies
         run: pip install pyyaml
 
-      - name: Compile Python Files
-        run: |
-          python -m compileall -q application/src
+      - name: Compile Python
+        run: python -m compileall -q application/src
 
       - name: Validate Kubernetes YAML
         run: |
@@ -43,21 +46,120 @@ jobs:
               with path.open() as f:
                   list(yaml.safe_load_all(f))
               print("VALID:", path)
-
-          print(f"Validated {len(files)} Kubernetes manifests")
           PY
 
       - name: Validate Infrastructure Scripts
-        run: |
-          bash -n infrastructure/scripts/install-platform.sh
+        run: bash -n infrastructure/scripts/install-platform.sh
 
       - name: Verify Required Files
         run: |
           test -f application/src/api.py
           test -f application/src/config.py
+          test -f application/src/__init__.py
           test -f application/requirements.txt
           test -f kubernetes/ray/raycluster.yaml
           test -f kubernetes/model/qwen-vllm-deployment.yaml
           test -f kubernetes/model/qwen-vllm-service.yaml
           test -f ai-usage.md
-          echo "Required project files verified"
+
+  deploy:
+    name: Deploy Ray Serve
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure SSH Agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.MASTER_SSH_PRIVATE_KEY }}
+
+      - name: Configure Known Hosts
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.MASTER_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Transfer Application
+        env:
+          MASTER_HOST: ${{ secrets.MASTER_HOST }}
+          MASTER_USER: ${{ secrets.MASTER_USER }}
+        run: |
+          scp -o StrictHostKeyChecking=yes \
+            application/src/api.py \
+            application/src/config.py \
+            application/src/__init__.py \
+            "${MASTER_USER}@${MASTER_HOST}:/tmp/"
+
+      - name: Deploy Ray Serve
+        env:
+          MASTER_HOST: ${{ secrets.MASTER_HOST }}
+          MASTER_USER: ${{ secrets.MASTER_USER }}
+        run: |
+          ssh -o StrictHostKeyChecking=yes \
+            "${MASTER_USER}@${MASTER_HOST}" \
+            'sudo -n bash -s' <<'REMOTE'
+          set -Eeuo pipefail
+
+          export KUBECONFIG=/etc/kubernetes/admin.conf
+
+          HEAD=$(kubectl -n aiops get pods \
+            -l ray.io/node-type=head \
+            -o jsonpath="{.items[0].metadata.name}")
+
+          test -n "$HEAD"
+
+          echo "=== PREPARE APPLICATION ==="
+
+          kubectl -n aiops exec "$HEAD" -- \
+            mkdir -p /tmp/aiops/application/src
+
+          echo "=== COPY APPLICATION ==="
+
+          for FILE in api.py config.py __init__.py; do
+            kubectl cp "/tmp/$FILE" \
+              "aiops/$HEAD:/tmp/aiops/application/src/$FILE"
+          done
+
+          echo "=== DEPLOY RAY SERVE ==="
+
+          kubectl -n aiops exec "$HEAD" -- \
+            env PYTHONPATH=/tmp/aiops \
+            python /tmp/aiops/application/src/api.py
+
+          echo "=== HEALTH CHECK ==="
+
+          kubectl -n aiops exec "$HEAD" -- python -c '
+          import time
+          import urllib.request
+
+          url = "http://127.0.0.1:8000/health"
+
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(url, timeout=5) as r:
+                      if r.status == 200:
+                          print(r.read().decode())
+                          print("DEPLOYMENT_HEALTHY")
+                          break
+              except Exception:
+                  time.sleep(2)
+          else:
+              raise SystemExit("Ray Serve health check failed")
+          '
+
+          echo "=== SERVE STATUS ==="
+          kubectl -n aiops exec "$HEAD" -- serve status
+
+          rm -f /tmp/api.py /tmp/config.py /tmp/__init__.py
+
+          echo "=== DEPLOYMENT COMPLETE ==="
+          REMOTE
+
