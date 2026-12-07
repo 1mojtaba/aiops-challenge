@@ -47,6 +47,10 @@ jobs:
           print(f"Validated {len(files)} Kubernetes manifests")
           PY
 
+      - name: Validate Infrastructure Scripts
+        run: |
+          bash -n infrastructure/scripts/install-platform.sh
+
       - name: Verify Required Files
         run: |
           test -f application/src/api.py
