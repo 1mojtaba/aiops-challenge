@@ -1,0 +1,61 @@
+all:
+  vars:
+    ansible_user: ansible
+    ansible_port: 22
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_private_key_file: ~/.ssh/REPLACE_WITH_PRIVATE_KEY
+
+  hosts:
+    master-1:
+      ansible_host: REPLACE_WITH_MASTER_1_ADDRESS
+      ip: 10.20.0.134
+      access_ip: 10.20.0.134
+
+    master-2:
+      ansible_host: REPLACE_WITH_MASTER_2_ADDRESS
+      ip: 10.20.0.118
+      access_ip: 10.20.0.118
+
+    master-3:
+      ansible_host: REPLACE_WITH_MASTER_3_ADDRESS
+      ip: 10.20.0.154
+      access_ip: 10.20.0.154
+
+    worker-1:
+      ansible_host: REPLACE_WITH_WORKER_1_ADDRESS
+      ip: 10.20.0.177
+      access_ip: 10.20.0.177
+
+    worker-2:
+      ansible_host: REPLACE_WITH_WORKER_2_ADDRESS
+      ip: 10.20.0.145
+      access_ip: 10.20.0.145
+
+    worker-3:
+      ansible_host: REPLACE_WITH_WORKER_3_ADDRESS
+      ip: 10.20.0.156
+      access_ip: 10.20.0.156
+
+  children:
+    kube_control_plane:
+      hosts:
+        master-1:
+        master-2:
+        master-3:
+
+    etcd:
+      hosts:
+        master-1:
+        master-2:
+        master-3:
+
+    kube_node:
+      hosts:
+        worker-1:
+        worker-2:
+        worker-3:
+
+    k8s_cluster:
+      children:
+        kube_control_plane:
+        kube_node:

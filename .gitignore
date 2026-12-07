@@ -1,0 +1,41 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.kubeconfig
+kubeconfig
+credentials/
+secrets/
+
+# Kubernetes sensitive files
+admin.conf
+controller-manager.conf
+scheduler.conf
+bootstrap-kubelet.conf
+
+# Backups
+backups/
+*.db
+*.snapshot
+*.tar.gz
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Local artifacts
+*.log
+.DS_Store
+.idea/
+.vscode/
