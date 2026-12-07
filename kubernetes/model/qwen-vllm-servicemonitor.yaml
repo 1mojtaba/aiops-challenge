@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: qwen-vllm
+  namespace: monitoring
+  labels:
+    app: qwen-vllm
+spec:
+  namespaceSelector:
+    matchNames:
+      - aiops
+
+  selector:
+    matchLabels:
+      monitoring: prometheus
+
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

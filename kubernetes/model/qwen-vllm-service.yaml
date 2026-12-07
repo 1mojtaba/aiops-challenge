@@ -3,6 +3,9 @@ kind: Service
 metadata:
   name: qwen-vllm
   namespace: aiops
+  labels:
+    monitoring: prometheus
+    app: qwen-vllm
 spec:
   type: ClusterIP
   selector:
