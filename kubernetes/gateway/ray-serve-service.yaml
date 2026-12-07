@@ -1,0 +1,22 @@
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ray-serve-api
+  namespace: aiops
+  labels:
+    app.kubernetes.io/name: ray-serve-api
+    app.kubernetes.io/part-of: aiops
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/created-by: kuberay-operator
+    app.kubernetes.io/name: kuberay
+    ray.io/cluster: aiops-ray
+    ray.io/identifier: aiops-ray-head
+    ray.io/node-type: head
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8000
+      targetPort: 8000
