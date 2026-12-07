@@ -46,7 +46,7 @@ spec:
             - --max-model-len
             - "256"
             - --max-num-seqs
-            - "1"
+            - "2"
             - --max-num-batched-tokens
             - "128"
             - --kv-cache-memory-bytes
