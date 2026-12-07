@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-vllm
+  namespace: aiops
+  labels:
+    app: qwen-vllm
+spec:
+  replicas: 1
+
+  strategy:
+    type: Recreate
+
+  selector:
+    matchLabels:
+      app: qwen-vllm
+
+  template:
+    metadata:
+      labels:
+        app: qwen-vllm
+
+    spec:
+      terminationGracePeriodSeconds: 60
+
+      nodeSelector:
+        kubernetes.io/hostname: worker-3
+
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai-cpu:v0.34.0
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - vllm
+            - serve
+
+          args:
+            - Qwen/Qwen2.5-0.5B-Instruct
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
+            - --dtype
+            - bfloat16
+            - --max-model-len
+            - "256"
+            - --max-num-seqs
+            - "1"
+            - --max-num-batched-tokens
+            - "128"
+            - --kv-cache-memory-bytes
+            - "536870912"
+            - --enforce-eager
+
+          env:
+            - name: HF_HOME
+              value: /tmp/huggingface
+
+            - name: VLLM_CPU_NUM_OF_RESERVED_CPU
+              value: "1"
+
+            - name: VLLM_CPU_OMP_THREADS_BIND
+              value: auto
+
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: "3"
+              memory: 8Gi
+            limits:
+              cpu: "5"
+              memory: 12Gi
+
+          volumeMounts:
+            - name: model-cache
+              mountPath: /tmp/huggingface
+
+            - name: shared-memory
+              mountPath: /dev/shm
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 120
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+      volumes:
+        - name: model-cache
+          hostPath:
+            path: /var/lib/aiops/huggingface
+            type: Directory
+
+        - name: shared-memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
