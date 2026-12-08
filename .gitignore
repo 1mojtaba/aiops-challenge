@@ -39,3 +39,7 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+# Ansible secrets
+infrastructure/ansible/vault/*.vault
+infrastructure/ansible/vault/*secret*

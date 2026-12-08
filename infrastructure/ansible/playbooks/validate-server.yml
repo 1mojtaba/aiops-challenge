@@ -1,0 +1,42 @@
+---
+- name: Validate AIOps infrastructure nodes
+  hosts: all
+  gather_facts: true
+  become: true
+
+  tasks:
+    - name: Verify sudo access
+      ansible.builtin.command: id -u
+      register: sudo_check
+      changed_when: false
+      failed_when: sudo_check.stdout | trim != "0"
+
+    - name: Verify operating system
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version == "24.04"
+
+    - name: Verify available memory
+      ansible.builtin.assert:
+        that:
+          - ansible_memtotal_mb >= 1024
+
+    - name: Verify containerd
+      ansible.builtin.command: systemctl is-active containerd
+      register: containerd_status
+      changed_when: false
+
+    - name: Verify kubelet
+      ansible.builtin.command: systemctl is-active kubelet
+      register: kubelet_status
+      changed_when: false
+
+    - name: Display validation results
+      ansible.builtin.debug:
+        msg:
+          - "Node: {{ inventory_hostname }}"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "Memory: {{ ansible_memtotal_mb }} MB"
+          - "Containerd: {{ containerd_status.stdout }}"
+          - "Kubelet: {{ kubelet_status.stdout }}"

@@ -1,0 +1,41 @@
+---
+- name: Remove Kubernetes worker
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    kubespray_path: "{{ lookup('env', 'HOME') }}/projects/kubespray"
+    aiops_inventory: "{{ playbook_dir }}/../inventory/arvancloud/hosts.yaml"
+    ssh_key: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519_aiops_personal"
+
+  tasks:
+    - name: Validate target
+      ansible.builtin.assert:
+        that:
+          - target_node is defined
+          - target_node in groups['kube_node']
+          - target_node not in groups['kube_control_plane']
+          - target_node not in groups['etcd']
+          - confirm_remove_node | default(false) | bool
+        fail_msg: "Target must be an existing worker and explicit confirmation is required."
+
+    - name: Execute Kubespray node removal
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ aiops_inventory }}"
+          - remove-node.yml
+          - -b
+          - --private-key
+          - "{{ ssh_key }}"
+          - -e
+          - "node={{ target_node }}"
+          - -e
+          - "skip_confirmation=true"
+      args:
+        chdir: "{{ kubespray_path }}"
+      environment:
+        ANSIBLE_CONFIG: "{{ kubespray_path }}/ansible.cfg"
+      when: not ansible_check_mode

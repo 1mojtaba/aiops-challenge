@@ -1,0 +1,76 @@
+---
+- name: Prepare new AIOps server
+  hosts: new_servers
+  gather_facts: true
+  become: true
+
+  vars:
+    required_packages:
+      - curl
+      - wget
+      - jq
+      - vim
+      - git
+      - htop
+      - net-tools
+      - iproute2
+      - ca-certificates
+      - gnupg
+      - python3
+      - sudo
+
+  tasks:
+    - name: Verify Ubuntu 24.04
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version == "24.04"
+
+    - name: Verify minimum memory
+      ansible.builtin.assert:
+        that:
+          - ansible_memtotal_mb >= 2048
+
+    - name: Set hostname
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: "{{ required_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Verify ansible user
+      ansible.builtin.command:
+        cmd: id ansible
+      changed_when: false
+
+    - name: Verify SSH directory
+      ansible.builtin.stat:
+        path: /home/ansible/.ssh
+      register: ssh_directory
+
+    - name: Create SSH directory
+      ansible.builtin.file:
+        path: /home/ansible/.ssh
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: "0700"
+
+    - name: Verify private network interface
+      ansible.builtin.command:
+        cmd: ip -4 -o addr show
+      register: network_addresses
+      changed_when: false
+
+    - name: Display server information
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ inventory_hostname }}"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "Memory: {{ ansible_memtotal_mb }} MB"
+          - "Private network addresses:"
+          - "{{ network_addresses.stdout_lines }}"

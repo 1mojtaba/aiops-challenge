@@ -1,0 +1,75 @@
+---
+all:
+  vars:
+    ansible_user: ansible
+    ansible_port: 22
+    ansible_python_interpreter: /usr/bin/python3
+
+  hosts:
+    master-1:
+      ansible_host: 94.101.184.239
+      ip: 10.20.0.134
+      access_ip: 10.20.0.134
+
+    master-2:
+      ansible_host: 37.32.11.161
+      ip: 10.20.0.118
+      access_ip: 10.20.0.118
+
+    master-3:
+      ansible_host: 10.20.0.154
+      ansible_user: ansible
+      ansible_ssh_common_args: >-
+        -o ProxyCommand="ssh -i /home/mojtaba/.ssh/aiops_github_clean
+        -o IdentitiesOnly=yes
+        -W %h:%p ansible@94.101.184.239"
+        -o HostKeyAlias=37.32.10.212
+        -o StrictHostKeyChecking=yes
+      ip: 10.20.0.154
+      access_ip: 10.20.0.154
+
+    worker-1:
+      ansible_host: 188.121.102.95
+      ip: 10.20.0.177
+      access_ip: 10.20.0.177
+
+    worker-2:
+      ansible_host: 188.121.103.169
+      ip: 10.20.0.145
+      access_ip: 10.20.0.145
+
+    worker-3:
+      ansible_host: 37.32.24.111
+      ip: 10.20.0.156
+      access_ip: 10.20.0.156
+
+  children:
+    kube_control_plane:
+      hosts:
+        master-1:
+        master-2:
+        master-3:
+
+    etcd:
+      hosts:
+        master-1:
+        master-2:
+        master-3:
+
+    kube_node:
+      hosts:
+        worker-1:
+        worker-2:
+        worker-3:
+      children:
+        new_workers:
+          hosts: {}
+
+    k8s_cluster:
+      children:
+        kube_control_plane:
+        kube_node:
+
+    new_servers:
+      hosts: {}
+

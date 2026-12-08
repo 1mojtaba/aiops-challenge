@@ -1,0 +1,10 @@
+# Kubernetes API bind address
+kube_apiserver_bind_address: "10.20.0.154"
+
+# SSH connection through Master-1 jump host
+ansible_host: 10.20.0.154
+
+ansible_ssh_common_args: >-
+  -o ProxyCommand="ssh -i /home/mojtaba/.ssh/aiops_github_clean -o IdentitiesOnly=yes -W %h:%p ansible@94.101.184.239"
+  -o HostKeyAlias=37.32.10.212
+  -o StrictHostKeyChecking=yes

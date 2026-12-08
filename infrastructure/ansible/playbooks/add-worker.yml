@@ -1,0 +1,77 @@
+---
+- name: Validate new workers
+  hosts: new_workers
+  gather_facts: true
+  become: true
+
+  tasks:
+    - name: Verify Ubuntu version
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version == "24.04"
+
+    - name: Verify minimum memory
+      ansible.builtin.assert:
+        that:
+          - ansible_memtotal_mb >= 4096
+
+- name: Add workers through Kubespray
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    kubespray_path: "{{ lookup('env', 'HOME') }}/projects/kubespray"
+    aiops_inventory: "{{ playbook_dir }}/../inventory/arvancloud/hosts.yaml"
+    ssh_key: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519_aiops_personal"
+
+  tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that:
+          - confirm_add_worker | default(false) | bool
+          - groups['new_workers'] | length > 0
+          - groups['new_workers'] | difference(groups['kube_node']) | length == 0
+
+    - name: Verify Kubespray version
+      ansible.builtin.command:
+        cmd: git describe --tags --exact-match
+      args:
+        chdir: "{{ kubespray_path }}"
+      register: kubespray_version
+      changed_when: false
+      failed_when: kubespray_version.stdout != "v2.32.0"
+
+    - name: Refresh Kubespray facts
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ aiops_inventory }}"
+          - facts.yml
+          - -b
+          - --private-key
+          - "{{ ssh_key }}"
+      args:
+        chdir: "{{ kubespray_path }}"
+      environment:
+        ANSIBLE_CONFIG: "{{ kubespray_path }}/ansible.cfg"
+
+    - name: Scale new workers
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ aiops_inventory }}"
+          - scale.yml
+          - -b
+          - --private-key
+          - "{{ ssh_key }}"
+          - --limit
+          - new_workers
+      args:
+        chdir: "{{ kubespray_path }}"
+      environment:
+        ANSIBLE_CONFIG: "{{ kubespray_path }}/ansible.cfg"
+      when: not ansible_check_mode
