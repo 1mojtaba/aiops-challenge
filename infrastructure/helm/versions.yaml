@@ -1,0 +1,23 @@
+cilium:
+  chart: cilium
+  repository: https://helm.cilium.io/
+  version: "1.20.2"
+  namespace: kube-system
+
+envoy_gateway:
+  chart: gateway-helm
+  repository: oci://docker.io/envoyproxy/gateway-helm
+  version: "1.10.0"
+  namespace: envoy-gateway-system
+
+kuberay_operator:
+  chart: kuberay-operator
+  repository: https://ray-project.github.io/kuberay-helm/
+  version: "1.7.0"
+  namespace: ray-system
+
+monitoring:
+  chart: kube-prometheus-stack
+  repository: https://prometheus-community.github.io/helm-charts
+  version: "94.5.0"
+  namespace: monitoring
