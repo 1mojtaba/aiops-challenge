@@ -16,6 +16,10 @@
         that:
           - ansible_memtotal_mb >= 4096
 
+    - name: Verify SSH account
+      ansible.builtin.command: id ansible
+      changed_when: false
+
 - name: Add workers through Kubespray
   hosts: localhost
   connection: local
@@ -32,7 +36,6 @@
         that:
           - confirm_add_worker | default(false) | bool
           - groups['new_workers'] | length > 0
-          - groups['new_workers'] | difference(groups['kube_node']) | length == 0
 
     - name: Verify Kubespray version
       ansible.builtin.command:
@@ -58,7 +61,7 @@
       environment:
         ANSIBLE_CONFIG: "{{ kubespray_path }}/ansible.cfg"
 
-    - name: Scale new workers
+    - name: Scale only the new workers
       ansible.builtin.command:
         argv:
           - ansible-playbook
@@ -69,7 +72,7 @@
           - --private-key
           - "{{ ssh_key }}"
           - --limit
-          - new_workers
+          - master-1,new_workers
       args:
         chdir: "{{ kubespray_path }}"
       environment:

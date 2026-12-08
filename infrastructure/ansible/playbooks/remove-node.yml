@@ -18,9 +18,18 @@
           - target_node not in groups['kube_control_plane']
           - target_node not in groups['etcd']
           - confirm_remove_node | default(false) | bool
-        fail_msg: "Target must be an existing worker and explicit confirmation is required."
+        fail_msg: "A valid worker and explicit confirmation are required."
 
-    - name: Execute Kubespray node removal
+    - name: Verify Kubespray version
+      ansible.builtin.command:
+        cmd: git describe --tags --exact-match
+      args:
+        chdir: "{{ kubespray_path }}"
+      register: kubespray_version
+      changed_when: false
+      failed_when: kubespray_version.stdout != "v2.32.0"
+
+    - name: Remove worker through Kubespray
       ansible.builtin.command:
         argv:
           - ansible-playbook
