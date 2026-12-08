@@ -1,3 +1,4 @@
+
 import os
 
 VLLM_BASE_URL = os.getenv(
@@ -12,3 +13,6 @@ MODEL_NAME = os.getenv(
 
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "180"))
 MAX_NEW_TOKENS = 64
+
+API_KEY = os.getenv("AIOPS_API_KEY", "")
+

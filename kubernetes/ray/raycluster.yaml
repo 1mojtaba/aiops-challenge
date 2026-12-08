@@ -23,6 +23,13 @@ spec:
             image: rayproject/ray:2.41.0
             imagePullPolicy: IfNotPresent
 
+            env:
+              - name: AIOPS_API_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: aiops-api-secret
+                    key: AIOPS_API_KEY
+
             ports:
               - name: dashboard
                 containerPort: 8265
