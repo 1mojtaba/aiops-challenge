@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>AIOps Assistant</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#e5e7eb}
+.app{max-width:950px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:20px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #293548;padding:10px 0 18px}
+h1{font-size:21px;margin:0}
+.sub{font-size:12px;color:#94a3b8;margin-top:5px}
+.actions{display:flex;gap:8px}
+button{border:0;border-radius:9px;padding:11px 15px;background:#2563eb;color:white;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#293548}
+.settings{display:flex;gap:8px;padding:14px 0}
+input,textarea{background:#1b283b;color:white;border:1px solid #35445c;border-radius:9px;padding:12px}
+input{flex:1;min-width:0}
+#messages{flex:1;overflow:auto;padding:18px 0}
+.message{padding:14px 17px;border-radius:13px;margin:12px 0;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.user{background:#24477d;margin-left:auto}
+.assistant{background:#1d2b40}
+form{display:flex;gap:10px;padding:12px 0}
+textarea{flex:1;resize:vertical;min-height:54px;max-height:150px}
+#status{font-size:12px;color:#94a3b8;padding:5px 0}
+@media(max-width:600px){.app{padding:12px}.message{max-width:96%}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+<div>
+<h1>AIOps Assistant</h1>
+<div class="sub">Qwen 2.5 · Ray Serve · vLLM</div>
+</div>
+<div class="actions">
+<button class="secondary" id="clear" type="button">New chat</button>
+</div>
+</header>
+
+<section class="settings">
+<input id="apiKey" type="password" placeholder="API Key" autocomplete="off">
+<button id="saveKey" type="button">Save</button>
+</section>
+
+<div id="status">Ready</div>
+<section id="messages" aria-live="polite"></section>
+
+<form id="chatForm">
+<textarea id="prompt" placeholder="Type your message..." required></textarea>
+<button id="send" type="submit">Send</button>
+</form>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const messages = $("messages");
+const promptInput = $("prompt");
+const sendButton = $("send");
+let history = JSON.parse(sessionStorage.getItem("aiops_history") || "[]");
+
+$("apiKey").value = sessionStorage.getItem("aiops_api_key") || "";
+
+function renderMessage(role, content) {
+    const item = document.createElement("div");
+    item.className = "message " + (role === "user" ? "user" : "assistant");
+    item.textContent = content;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+    return item;
+}
+
+function renderHistory() {
+    messages.replaceChildren();
+    if (!history.length) {
+        renderMessage("assistant", "Hello! I am your AIOps assistant. How can I help?");
+        return;
+    }
+    history.forEach(m => renderMessage(m.role, m.content));
+}
+
+function saveHistory() {
+    sessionStorage.setItem("aiops_history", JSON.stringify(history));
+}
+
+$("saveKey").addEventListener("click", () => {
+    const key = $("apiKey").value.trim();
+    if (!key) {
+        $("status").textContent = "Enter an API key.";
+        return;
+    }
+    sessionStorage.setItem("aiops_api_key", key);
+    $("status").textContent = "API key saved for this browser session.";
+});
+
+$("clear").addEventListener("click", () => {
+    history = [];
+    saveHistory();
+    renderHistory();
+    $("status").textContent = "New conversation";
+});
+
+$("chatForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const prompt = promptInput.value.trim();
+    const key = sessionStorage.getItem("aiops_api_key");
+
+    if (!key) {
+        $("status").textContent = "Save your API key first.";
+        return;
+    }
+    if (!prompt) return;
+
+    history.push({role:"user", content:prompt});
+    renderHistory();
+    saveHistory();
+    promptInput.value = "";
+    sendButton.disabled = true;
+    $("status").textContent = "Generating response...";
+
+    const pending = renderMessage("assistant", "Thinking...");
+
+    try {
+        const response = await fetch("/v1/chat/completions", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer " + key
+            },
+            body:JSON.stringify({
+                model:"Qwen/Qwen2.5-0.5B-Instruct",
+                messages:history,
+                max_tokens:64,
+                stream:false
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "HTTP " + response.status);
+        }
+
+        const answer = data.choices?.[0]?.message?.content;
+        if (!answer) throw new Error("Empty model response");
+
+        pending.textContent = answer;
+        history.push({role:"assistant", content:answer});
+        saveHistory();
+        $("status").textContent = "Response received";
+    } catch (error) {
+        pending.textContent = "Error: " + error.message;
+        $("status").textContent = "Request failed";
+    } finally {
+        sendButton.disabled = false;
+        promptInput.focus();
+    }
+});
+
+renderHistory();
+</script>
+</body>
+</html>
