@@ -25,7 +25,6 @@ deployed on Kubernetes.
 
 - POST /generate
 - prompt input
-- max_new_tokens (maximum 64)
 - JSON response with text field
 - OpenAI-compatible API
 
