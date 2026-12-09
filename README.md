@@ -1,4 +1,4 @@
-# ArvanCloud AIOps / SRE Challenge
+# SRE Challenge
 
 A production-oriented CPU-based text generation platform
 deployed on Kubernetes.
