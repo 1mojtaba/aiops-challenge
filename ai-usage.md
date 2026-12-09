@@ -1,29 +1,29 @@
-# AI Usage Disclosure
+# گزارش استفاده از هوش مصنوعی
+## AI Usage Disclosure
 
-## Purpose
+### 1. هدف استفاده
 
-AI-assisted tools were used during infrastructure
-troubleshooting, implementation planning and documentation.
+در طول توسعه پروژه ، از ابزارهای هوش مصنوعی به‌عنوان دستیار فنی برای طراحی، برنامه‌ریزی، عیب‌یابی، پیاده‌سازی و مستندسازی استفاده شده است.
 
-## Areas of Assistance
+استفاده از هوش مصنوعی صرفن به حوزه‌ها و فعالیت‌های ذکرشده در این سند محدود بوده است.
 
-- Kubernetes and Kubespray troubleshooting
-- Cilium networking diagnostics
-- Hubble deployment and TLS configuration
-- Ansible inventory organization
-- Backup and recovery planning
-- Documentation and project structure
+### 2. حوزه‌های کمک در توسعه و پیاده‌سازی
 
-## Engineering Responsibility
+- طراحی و پیاده‌سازی API با استفاده از FastAPI و Ray Serve
+- توسعه رابط کاربری Chatbot با پشتیبانی از زبان فارسی و انگلیسی
+- اتصال مدل Qwen به موتور استنتاج vLLM
+- طراحی سازوکار احراز هویت API و مدیریت Secretها
+- طراحی Kubernetes RBAC و آماده‌سازی دسترسی داوران
+- عیب‌یابی مشکلات Deployment و ارتباطات بین سرویس‌ها
 
-All infrastructure commands were reviewed and executed
-by the project owner.
+### 3. حوزه‌های پشتیبانی فنی
 
-Cluster health, connectivity and configuration changes
-were verified using Kubernetes, Ansible and etcd tools.
+- عیب‌یابی Kubernetes و Kubespray
+- بررسی و عیب‌یابی مشکلات شبکه Cilium
+- استقرار Hubble و تنظیمات TLS
+- سازمان‌دهی و بهینه‌سازی Ansible Inventory
+- برنامه‌ریزی Backup و Recovery
+- مستندسازی و ساختاردهی پروژه
 
-## Transparency
 
-AI-generated suggestions were not treated as proof of
-successful deployment. Actual command outputs and
-runtime verification were used to validate changes.
+ https://github.com/1mojtaba/aiops-challenge
