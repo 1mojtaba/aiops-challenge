@@ -53,7 +53,4 @@ DNS and etcd backup have been implemented.
 Ray, vLLM, model deployment, application API and
 performance monitoring remain to be implemented.
 
-## Security
 
-Never commit credentials, private keys, kubeconfigs,
-etcd snapshots or production backups.
