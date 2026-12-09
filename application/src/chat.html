@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>AIOps Assistant</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap');
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:#e5e7eb}
@@ -28,6 +29,124 @@ form{display:flex;gap:10px;padding:12px 0}
 textarea{flex:1;resize:vertical;min-height:54px;max-height:150px}
 #status{font-size:12px;color:#94a3b8;padding:5px 0}
 @media(max-width:600px){.app{padding:12px}.message{max-width:96%}h1{font-size:18px}}
+
+
+
+html, body {
+    direction: rtl;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+body, button, input, textarea {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+.message {
+    direction: auto;
+    unicode-bidi: plaintext;
+    text-align: start;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.95;
+    font-size: 15px;
+}
+
+
+
+
+
+textarea {
+    direction: auto;
+    unicode-bidi: plaintext;
+    text-align: start;
+    line-height: 1.8;
+}
+
+button {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+
+
+/* Automatic language direction */
+html, body {
+    direction: rtl;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+.app {
+    direction: rtl;
+    text-align: right;
+}
+
+header {
+    direction: ltr;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+header > div:first-child {
+    direction: ltr;
+    text-align: left;
+}
+
+header .actions {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+.sub {
+    direction: ltr;
+    text-align: left;
+}
+
+#status {
+    direction: rtl;
+    text-align: right;
+}
+
+#messages {
+    direction: rtl;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.message {
+    direction: auto;
+    unicode-bidi: plaintext;
+    text-align: start;
+    align-self: flex-end;
+    margin-left: auto;
+    margin-right: 0;
+    max-width: 88%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 2;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+form {
+    direction: rtl;
+}
+
+textarea {
+    direction: auto;
+    unicode-bidi: plaintext;
+    text-align: start;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+button {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+@media(max-width:600px) {
+    .message {
+        max-width: 96%;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -35,23 +154,18 @@ textarea{flex:1;resize:vertical;min-height:54px;max-height:150px}
 <header>
 <div>
 <h1>AIOps Assistant</h1>
-<div class="sub">Qwen 2.5 · Ray Serve · vLLM</div>
+<div class="sub">Qwen 2.5 ·</div>
 </div>
 <div class="actions">
 <button class="secondary" id="clear" type="button">New chat</button>
 </div>
 </header>
 
-<section class="settings">
-<input id="apiKey" type="password" placeholder="API Key" autocomplete="off">
-<button id="saveKey" type="button">Save</button>
-</section>
-
 <div id="status">Ready</div>
 <section id="messages" aria-live="polite"></section>
 
 <form id="chatForm">
-<textarea id="prompt" placeholder="Type your message..." required></textarea>
+<textarea id="prompt" placeholder="پیام خود را بنویسید..." required></textarea>
 <button id="send" type="submit">Send</button>
 </form>
 </main>
@@ -63,11 +177,11 @@ const promptInput = $("prompt");
 const sendButton = $("send");
 let history = JSON.parse(sessionStorage.getItem("aiops_history") || "[]");
 
-$("apiKey").value = sessionStorage.getItem("aiops_api_key") || "";
-
 function renderMessage(role, content) {
     const item = document.createElement("div");
     item.className = "message " + (role === "user" ? "user" : "assistant");
+    item.dir = "auto";
+    item.dir = "auto";
     item.textContent = content;
     messages.appendChild(item);
     messages.scrollTop = messages.scrollHeight;
@@ -87,16 +201,6 @@ function saveHistory() {
     sessionStorage.setItem("aiops_history", JSON.stringify(history));
 }
 
-$("saveKey").addEventListener("click", () => {
-    const key = $("apiKey").value.trim();
-    if (!key) {
-        $("status").textContent = "Enter an API key.";
-        return;
-    }
-    sessionStorage.setItem("aiops_api_key", key);
-    $("status").textContent = "API key saved for this browser session.";
-});
-
 $("clear").addEventListener("click", () => {
     history = [];
     saveHistory();
@@ -104,16 +208,18 @@ $("clear").addEventListener("click", () => {
     $("status").textContent = "New conversation";
 });
 
+
+promptInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $("chatForm").requestSubmit();
+    }
+});
+
 $("chatForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const prompt = promptInput.value.trim();
-    const key = sessionStorage.getItem("aiops_api_key");
-
-    if (!key) {
-        $("status").textContent = "Save your API key first.";
-        return;
-    }
     if (!prompt) return;
 
     history.push({role:"user", content:prompt});
@@ -126,24 +232,37 @@ $("chatForm").addEventListener("submit", async event => {
     const pending = renderMessage("assistant", "Thinking...");
 
     try {
-        const response = await fetch("/v1/chat/completions", {
+        const response = await fetch("/chat", {
             method:"POST",
             headers:{
-                "Content-Type":"application/json",
-                "Authorization":"Bearer " + key
+                "Content-Type":"application/json"
             },
             body:JSON.stringify({
                 model:"Qwen/Qwen2.5-0.5B-Instruct",
                 messages:history,
-                max_tokens:64,
+                max_tokens:128,
                 stream:false
             })
         });
 
-        const data = await response.json();
+        const raw = await response.text();
+
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch {
+            throw new Error(
+                "Server returned an invalid response (HTTP " +
+                response.status + "): " + raw.slice(0, 250)
+            );
+        }
 
         if (!response.ok) {
-            throw new Error(data.detail || "HTTP " + response.status);
+            throw new Error(
+                data.detail ||
+                data.error?.message ||
+                "HTTP " + response.status
+            );
         }
 
         const answer = data.choices?.[0]?.message?.content;
@@ -154,7 +273,16 @@ $("chatForm").addEventListener("submit", async event => {
         saveHistory();
         $("status").textContent = "Response received";
     } catch (error) {
-        pending.textContent = "Error: " + error.message;
+        if (
+            history.length &&
+            history[history.length - 1].role === "user" &&
+            history[history.length - 1].content === prompt
+        ) {
+            history.pop();
+            saveHistory();
+        }
+
+        pending.textContent = "خطا: " + error.message;
         $("status").textContent = "Request failed";
     } finally {
         sendButton.disabled = false;
