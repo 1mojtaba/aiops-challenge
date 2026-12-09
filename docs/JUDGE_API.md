@@ -32,3 +32,31 @@ Qwen/Qwen2.5-0.5B-Instruct
   "max_tokens": 128,
   "stream": false
 }
+
+## Authentication Responses
+
+| Condition | HTTP |
+|---|---:|
+| Valid key | 200 |
+| Invalid key | 401 |
+| Missing key | 401 |
+
+## Performance
+
+- Observed response time: 11.08 seconds
+- Tested output limit: 128 tokens
+- CDN timeout constraint: 30 seconds
+
+## Model Configuration
+
+- Inference: CPU
+- Context window: 1024 tokens
+- Maximum output: 128 tokens
+
+Responses may be truncated when finish_reason is length.
+
+## Security
+
+- Never commit API keys.
+- Provide judge credentials separately.
+- Use HTTPS for all requests.
